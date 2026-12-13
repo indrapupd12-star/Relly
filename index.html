@@ -1,0 +1,66 @@
+html
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sport Community Rally - Menu Utama</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+  <!-- Header Navigasi Utama -->
+  <header class="border-b border-slate-800/90 bg-slate-900/95 backdrop-blur px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">Sport Community Rally</h1>
+      <p class="text-xs text-emerald-400">Standar Lapangan BWF ($6{,}10\text{ m} \times 13{,}40\text{ m}$) • Analisis &amp; Konversi Video 3D</p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2 text-xs">
+      <a href="konversi-3d.html" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold transition shadow">
+        Buka Menu Konversi Video 3D &rarr;
+      </a>
+    </div>
+  </header>
+
+  <!-- Konten Beranda -->
+  <main class="flex-1 max-w-4xl w-full mx-auto p-4 sm:p-6 space-y-6">
+    <section class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 sm:p-6 space-y-4">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-950/80 border border-emerald-500/40 text-[11px] font-semibold text-emerald-300">
+        Siap Deploy ke Firebase Hosting
+      </div>
+      <h2 class="text-xl sm:text-2xl font-extrabold text-white">
+        Analisis Reli Bulu Tangkis &amp; Konversi Video 3D + HUD
+      </h2>
+      <p class="text-sm text-slate-300 leading-relaxed">
+        Aplikasi ini memisahkan <strong class="text-white">Menu Utama</strong> dengan <strong class="text-emerald-300">Menu Konversi Video 3D</strong> agar proses unggah video, pelacakan pemain &amp; kok, overlay HUD bergaya <span class="font-mono text-lime-300">VSKOR Rally Analysis</span>, serta ekspor video berjalan lebih ringan dan fokus.
+      </p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+        <div class="rounded-xl border border-slate-800 bg-slate-950/80 p-4 space-y-1">
+          <p class="text-xs font-bold text-cyan-300">1. Add Video</p>
+          <p class="text-xs text-slate-400">Unggah 1 file video pertandingan (MP4, MOV, WebM) dengan rasio layar menyesuaikan otomatis.</p>
+        </div>
+        <div class="rounded-xl border border-slate-800 bg-slate-950/80 p-4 space-y-1">
+          <p class="text-xs font-bold text-emerald-300">2. Pelacakan &amp; HUD 3D</p>
+          <p class="text-xs text-slate-400">Menampilkan cincin 3D di bawah kaki pemain, jejak kok, skor TOP/BOTTOM, kecepatan, dan rally path.</p>
+        </div>
+        <div class="rounded-xl border border-slate-800 bg-slate-950/80 p-4 space-y-1">
+          <p class="text-xs font-bold text-amber-300">3. Ekspor &amp; Unduh</p>
+          <p class="text-xs text-slate-400">Konversi video dengan overlay 3D + HUD lalu unduh hasilnya langsung ke perangkat kamu.</p>
+        </div>
+      </div>
+
+      <div class="pt-2">
+        <a href="konversi-3d.html" class="inline-flex items-center justify-center px-5 py-3 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs sm:text-sm font-bold transition">
+          Mulai Konversi Video 3D
+        </a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
