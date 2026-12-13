@@ -40,20 +40,62 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2 shrink-0">
-        <!-- Input file langsung menutupi tombol agar 100% responsif di semua browser HP -->
-        <div class="relative inline-flex items-center justify-center overflow-hidden rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold shadow-md transition">
-          <span class="px-4 py-2.5 pointer-events-none select-none">Add Video</span>
-          <input
-            id="convVideoInput"
-            type="file"
-            accept="video/*"
-            aria-label="Add Video"
-            class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-          />
-        </div>
+        <!-- Input file diletakkan di luar wadah overflow-hidden agar pemilih file HP tidak terblokir -->
+        <input
+          id="convVideoInput"
+          type="file"
+          accept="video/*"
+          class="sr-only"
+        />
+        <label
+          for="convVideoInput"
+          role="button"
+          tabindex="0"
+          class="inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 active:bg-cyan-400 text-white text-xs font-bold shadow-md cursor-pointer select-none transition"
+        >
+          Add Video
+        </label>
         <button id="btnClearSingleVideo" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold transition">
           Bersihkan
         </button>
+      </div>
+    </section>
+
+    <!-- Kalibrasi Cincin Kaki & Pelacakan Kok -->
+    <section class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-cyan-300">Kalibrasi Cincin Kaki &amp; Kok</h2>
+          <p class="text-[11px] text-slate-400">
+            Seret cincin di kanvas untuk memaskan ke bawah sepatu pemain, atau pilih mode <span class="text-lime-300 font-semibold">Set Posisi Kok</span> untuk menandai kok secara manual.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnToggleShuttlePinMode" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[11px] font-bold transition">
+            Set Posisi Kok: OFF
+          </button>
+          <button id="btnResetFootCalibration" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[11px] font-semibold transition">
+            Reset Offset
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+        <label class="rounded-xl border border-slate-800 bg-slate-950/70 p-3 space-y-1.5 block">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="font-semibold text-slate-300">Offset Sol Sepatu (Y)</span>
+            <span id="footOffsetYValue" class="font-mono text-cyan-300">+0.00</span>
+          </div>
+          <input id="footOffsetYSlider" type="range" min="-0.08" max="0.08" step="0.004" value="0" class="w-full accent-cyan-400 cursor-pointer" />
+        </label>
+
+        <label class="rounded-xl border border-slate-800 bg-slate-950/70 p-3 space-y-1.5 block">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="font-semibold text-slate-300">Ukuran Cincin Kaki</span>
+            <span id="footScaleValue" class="font-mono text-emerald-300">1.00x</span>
+          </div>
+          <input id="footScaleSlider" type="range" min="0.6" max="1.6" step="0.05" value="1" class="w-full accent-emerald-400 cursor-pointer" />
+        </label>
       </div>
     </section>
 
@@ -108,6 +150,12 @@
       const loadedVideoIndicator = document.getElementById('loadedVideoIndicator');
       const loadedVideoDot = document.getElementById('loadedVideoDot');
       const loadedVideoLabel = document.getElementById('loadedVideoLabel');
+      const btnToggleShuttlePinMode = document.getElementById('btnToggleShuttlePinMode');
+      const btnResetFootCalibration = document.getElementById('btnResetFootCalibration');
+      const footOffsetYSlider = document.getElementById('footOffsetYSlider');
+      const footOffsetYValue = document.getElementById('footOffsetYValue');
+      const footScaleSlider = document.getElementById('footScaleSlider');
+      const footScaleValue = document.getElementById('footScaleValue');
 
       const videoViewportFrame = document.getElementById('videoViewportFrame');
       const singleVideoTitle = document.getElementById('singleVideoTitle');
@@ -185,6 +233,11 @@
       let poseInitPromise = null;
       let lastFrameMs = performance.now();
       let activeRecorder = null;
+      let footOffsetY = 0;
+      let footScale = 1;
+      let manualShuttlePinMode = false;
+      let draggedPlayerIdx = -1;
+      let manualShuttleUntilMs = 0;
 
       function showToast(msg, type = 'info') {
         if (!toastBox) return;
@@ -218,13 +271,89 @@
       function calibrateShoeContact(rawX, rawY, spanX) {
         const clampedX = Math.max(0.05, Math.min(0.95, rawX));
         const clampedY = Math.max(0.22, Math.min(0.92, rawY));
-        const soleOffset = 0.008 + clampedY * 0.012;
+        const soleOffset = 0.008 + clampedY * 0.012 + footOffsetY;
         return {
           x: clampedX,
           footX: clampedX,
-          footY: Math.min(0.94, clampedY + soleOffset),
-          footSpanX: Math.max(0.025, Math.min(0.14, spanX || 0.045))
+          footY: Math.max(0.18, Math.min(0.95, clampedY + soleOffset)),
+          footSpanX: Math.max(0.025, Math.min(0.14, (spanX || 0.045) * footScale))
         };
+      }
+
+      function stabilizePlayerFeet(existingTracks, rawFeet, nowMs, dt) {
+        const safeDt = Math.max(0.016, Math.min(0.1, dt || 0.033));
+        const tracks = (existingTracks || []).map((tr) => ({ ...tr }));
+        const usedRaw = new Set();
+
+        tracks.forEach((tr) => {
+          // Pertahankan posisi yang sedang ditarik atau baru dikoreksi manual agar tidak langsung tertimpa
+          if (tr.manualLockUntilMs && nowMs < tr.manualLockUntilMs) {
+            tr.footX = tr.lockedFootX ?? tr.footX;
+            tr.footY = Math.max(0.18, Math.min(0.95, (tr.lockedFootY ?? tr.footY) + (tr.manualOffsetY || 0)));
+            tr.x = tr.footX;
+            tr.lastSeenMs = nowMs;
+            return;
+          }
+
+          let bestIdx = -1;
+          let bestDist = 0.17;
+          rawFeet.forEach((rf, idx) => {
+            if (usedRaw.has(idx)) return;
+            const d = Math.hypot(rf.footX - (tr.lockedFootX ?? tr.footX), rf.footY - (tr.lockedFootY ?? tr.footY));
+            if (d < bestDist) {
+              bestDist = d;
+              bestIdx = idx;
+            }
+          });
+
+          if (bestIdx >= 0) {
+            usedRaw.add(bestIdx);
+            const matched = rawFeet[bestIdx];
+            const prevX = tr.lockedFootX ?? tr.footX;
+            const prevY = tr.lockedFootY ?? tr.footY;
+            const speedMag = Math.hypot(matched.footX - prevX, matched.footY - prevY);
+            // Adaptif: lebih responsif saat bergerak cepat, lebih stabil saat diam
+            const alpha = speedMag > 0.025 ? 0.48 : 0.24;
+            const nextX = lerp(prevX, matched.footX, alpha);
+            const nextY = Math.max(0.18, Math.min(0.95, lerp(prevY, matched.footY + footOffsetY, alpha)));
+            tr.vxFoot = (nextX - prevX) / safeDt;
+            tr.vyFoot = (nextY - prevY) / safeDt;
+            tr.footX = nextX;
+            tr.footY = nextY;
+            tr.lockedFootX = nextX;
+            tr.lockedFootY = nextY;
+            tr.footSpanX = lerp(tr.footSpanX || 0.045, (matched.footSpanX || 0.045) * footScale, 0.3);
+            tr.lastSeenMs = nowMs;
+          } else {
+            const predX = Math.max(0.06, Math.min(0.94, (tr.lockedFootX ?? tr.footX) + (tr.vxFoot || 0) * safeDt * 0.2));
+            const predY = Math.max(0.2, Math.min(0.94, (tr.lockedFootY ?? tr.footY) + (tr.vyFoot || 0) * safeDt * 0.2));
+            tr.vxFoot = (tr.vxFoot || 0) * 0.65;
+            tr.vyFoot = (tr.vyFoot || 0) * 0.65;
+            tr.footX = predX;
+            tr.footY = predY;
+            tr.lockedFootX = predX;
+            tr.lockedFootY = predY;
+          }
+        });
+
+        rawFeet.forEach((rf, idx) => {
+          if (usedRaw.has(idx) || tracks.length >= 4) return;
+          const adjY = Math.max(0.18, Math.min(0.95, rf.footY + footOffsetY));
+          tracks.push({
+            id: `P${tracks.length + 1}`,
+            x: rf.footX,
+            footX: rf.footX,
+            footY: adjY,
+            lockedFootX: rf.footX,
+            lockedFootY: adjY,
+            footSpanX: (rf.footSpanX || 0.045) * footScale,
+            vxFoot: 0,
+            vyFoot: 0,
+            lastSeenMs: nowMs
+          });
+        });
+
+        return tracks.filter((tr) => nowMs - (tr.lastSeenMs || nowMs) < 6000).slice(0, 4);
       }
 
       function stabilizePlayerFeet(existingTracks, rawFeet, nowMs, dt) {
@@ -313,170 +442,4 @@
                 minPosePresenceConfidence: 0.35,
                 minTrackingConfidence: 0.35
               });
-            } catch (gpuErr) {
-              poseLandmarker = await vision.PoseLandmarker.createFromOptions(fileset, {
-                baseOptions: {
-                  modelAssetPath:
-                    'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
-                  delegate: 'CPU'
-                },
-                runningMode: 'VIDEO',
-                numPoses: 4,
-                minPoseDetectionConfidence: 0.35,
-                minPosePresenceConfidence: 0.35,
-                minTrackingConfidence: 0.35
-              });
-            }
-            return poseLandmarker;
-          } catch (err) {
-            poseInitPromise = null;
-            return null;
-          }
-        })();
-
-        return poseInitPromise;
-      }
-
-      function extractAiFeetFromVideo(slot, nowMs) {
-        const v = slot.videoEl;
-        const t = slot.telemetry;
-        if (!v || v.readyState < 2 || !v.videoWidth) return;
-
-        if (!poseLandmarker) {
-          ensureAiPoseReady();
-          return;
-        }
-
-        if (nowMs - t.lastAiInferMs < 45) return;
-        if (Math.abs(v.currentTime - t.lastVideoTime) < 0.004 && t.aiFeet.length > 0) return;
-
-        const candidateTs = Math.round(v.currentTime * 1000);
-        const tsMs = Math.max(t.lastPoseTsMs + 16, candidateTs > 0 ? candidateTs : Math.round(nowMs));
-
-        try {
-          const res = poseLandmarker.detectForVideo(v, tsMs);
-          t.lastAiInferMs = nowMs;
-          t.lastVideoTime = v.currentTime;
-          t.lastPoseTsMs = tsMs;
-          t.aiModeActive = true;
-
-          const landmarksList = (res && res.landmarks) || [];
-          const extracted = [];
-
-          landmarksList.slice(0, 4).forEach((lm) => {
-            if (!lm || lm.length < 33) return;
-            const footIndices = [31, 32, 29, 30, 27, 28];
-            const validFeet = footIndices
-              .map((idx) => lm[idx])
-              .filter((pt) => pt && (pt.visibility === undefined || pt.visibility > 0.2));
-
-            let rawX = null;
-            let rawY = null;
-            let spanX = 0.045;
-
-            if (validFeet.length > 0) {
-              rawX = validFeet.reduce((acc, pt) => acc + pt.x, 0) / validFeet.length;
-              rawY = Math.max(...validFeet.map((pt) => pt.y));
-              const xs = validFeet.map((pt) => pt.x);
-              spanX = Math.max(0.03, Math.max(...xs) - Math.min(...xs));
-            } else {
-              const knees = [lm[25], lm[26]].filter((pt) => pt && (pt.visibility === undefined || pt.visibility > 0.2));
-              const hips = [lm[23], lm[24]].filter((pt) => pt && (pt.visibility === undefined || pt.visibility > 0.2));
-              if (knees.length > 0 && hips.length > 0) {
-                const kneeX = knees.reduce((acc, pt) => acc + pt.x, 0) / knees.length;
-                const kneeY = knees.reduce((acc, pt) => acc + pt.y, 0) / knees.length;
-                const hipY = hips.reduce((acc, pt) => acc + pt.y, 0) / hips.length;
-                rawX = kneeX;
-                rawY = kneeY + Math.max(0.04, (kneeY - hipY) * 0.95);
-              }
-            }
-
-            if (rawX !== null && rawY !== null) {
-              extracted.push(calibrateShoeContact(rawX, rawY, spanX));
-            }
-          });
-
-          if (extracted.length > 0) {
-            t.aiFeet = extracted;
-          }
-        } catch (err) {
-          // Abaikan gangguan frame sesaat
-        }
-      }
-
-      function drawShuttlecockIcon3d(ctx, x, y, vx, vy, scale = 1) {
-        const angle = Math.atan2(vy || 0.2, vx || 0.8);
-        ctx.save();
-        ctx.translate(x, y);
-
-        const glow = ctx.createRadialGradient(0, 0, 2 * scale, 0, 0, 20 * scale);
-        glow.addColorStop(0, 'rgba(217, 249, 157, 0.9)');
-        glow.addColorStop(0.55, 'rgba(56, 189, 248, 0.35)');
-        glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
-        ctx.fillStyle = glow;
-        ctx.beginPath();
-        ctx.arc(0, 0, 20 * scale, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.rotate(angle);
-        ctx.fillStyle = 'rgba(248, 250, 252, 0.92)';
-        ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 1.4 * scale;
-        ctx.beginPath();
-        ctx.moveTo(4 * scale, 0);
-        ctx.lineTo(-11 * scale, -7 * scale);
-        ctx.lineTo(-9 * scale, 0);
-        ctx.lineTo(-11 * scale, 7 * scale);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = '#d9f99d';
-        ctx.beginPath();
-        ctx.arc(5 * scale, 0, 4.2 * scale, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
-
-      function syncViewportToVideo(vw, vh) {
-        const safeW = vw && vw > 0 ? vw : 540;
-        const safeH = vh && vh > 0 ? vh : 960;
-        const maxSide = 1280;
-        const scale = Math.min(1, maxSide / Math.max(safeW, safeH));
-        const targetW = Math.max(240, Math.round(safeW * scale));
-        const targetH = Math.max(240, Math.round(safeH * scale));
-
-        if (singleSlot.canvasEl) {
-          singleSlot.canvasEl.width = targetW;
-          singleSlot.canvasEl.height = targetH;
-        }
-
-        if (videoViewportFrame) {
-          videoViewportFrame.style.aspectRatio = `${safeW} / ${safeH}`;
-          videoViewportFrame.style.maxWidth = safeH >= safeW ? '460px' : '100%';
-        }
-      }
-
-      function resetSlotTelemetry(slot) {
-        slot.telemetry.prevFrame = null;
-        slot.telemetry.prevPos = null;
-        slot.telemetry.activePos = null;
-        slot.telemetry.lockedPos = null;
-        slot.telemetry.shuttleTrail = [];
-        slot.telemetry.rallyNodes = [];
-        slot.telemetry.personBlobs = [];
-        slot.telemetry.aiFeet = [];
-        slot.telemetry.lastAiInferMs = 0;
-        slot.telemetry.lastVideoTime = -1;
-        slot.telemetry.lastPoseTsMs = 0;
-        slot.telemetry.aiModeActive = false;
-        slot.telemetry.speedKmh = 0;
-        slot.telemetry.topSpeedKmh = 0;
-        slot.telemetry.shots = 0;
-        slot.telemetry.topShots = 0;
-        slot.telemetry.bottomShots = 0;
-        slot.telemetry.smashes = 0;
-        slot.telemetry.rallyIndex = 1;
-        slot.telemetry.rallyStartMs = performance.now();
-        slot.telemetry.rallyElapsedSec = 0;
-        slot.telemetry.tempoSec = 0;
+            } 
