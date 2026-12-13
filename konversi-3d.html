@@ -11,7 +11,7 @@
     }
   </style>
 </head>
-<body class="bg-slate=-950 text-slate-100 min-h-screen flex flex-col">
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
   <!-- Header Navigasi -->
   <header class="border-b border-slate-800/90 bg-slate-900/95 backdrop-blur px-4 py-3 flex flex-wrap items-center justify-between gap-3">
     <div>
@@ -40,13 +40,20 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2 shrink-0">
-        <label for="convVideoInput" class="cursor-pointer px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold shadow-md transition">
-          Add Video
-        </label>
+        <!-- Input file langsung menutupi tombol agar 100% responsif di semua browser HP -->
+        <div class="relative inline-flex items-center justify-center overflow-hidden rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold shadow-md transition">
+          <span class="px-4 py-2.5 pointer-events-none select-none">Add Video</span>
+          <input
+            id="convVideoInput"
+            type="file"
+            accept="video/*"
+            aria-label="Add Video"
+            class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+          />
+        </div>
         <button id="btnClearSingleVideo" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold transition">
           Bersihkan
         </button>
-        <input id="convVideoInput" type="file" accept="video/*,.mp4,.mov,.webm,.mkv" class="hidden" />
       </div>
     </section>
 
@@ -167,9 +174,11 @@
         }
       };
 
+      singleSlot.videoEl.setAttribute('playsinline', '');
+      singleSlot.videoEl.setAttribute('webkit-playsinline', '');
       singleSlot.videoEl.playsInline = true;
-      singleSlot.videoEl.muted = false;
-      singleSlot.videoEl.crossOrigin = 'anonymous';
+      singleSlot.videoEl.muted = true;
+      singleSlot.videoEl.preload = 'auto';
 
       let toastTimer = null;
       let poseLandmarker = null;
@@ -391,7 +400,7 @@
             t.aiFeet = extracted;
           }
         } catch (err) {
-          // Abaikan gangguan frame sesaat saat seek/transisi
+          // Abaikan gangguan frame sesaat
         }
       }
 
@@ -471,15 +480,3 @@
         slot.telemetry.rallyStartMs = performance.now();
         slot.telemetry.rallyElapsedSec = 0;
         slot.telemetry.tempoSec = 0;
-        slot.telemetry.shotType = 'SERVE';
-        slot.telemetry.lastHitter = 'Dana';
-        slot.telemetry.lastHitTeam = 'BOTTOM';
-        slot.telemetry.lastHitMs = 0;
-        slot.telemetry.prevVx = 0;
-        slot.telemetry.prevVy = 0;
-        slot.telemetry.viewStage = 'LIVE';
-        slot.telemetry.varCheckUntilMs = 0;
-      }
-
-      function syncSingleUi() {
-        const has
