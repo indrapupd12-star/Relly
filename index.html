@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sport Community Rally - Menu Utama</title>
+  <title>Konversi Video 3D + HUD - VSKOR Rally Analysis</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body {
@@ -12,54 +12,1297 @@
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
-  <!-- Header Navigasi Utama -->
-  <header class="border-b border-slate-800/90 bg-slate-900/95 backdrop-blur px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+  <!-- Header Navigasi -->
+  <header class="border-b border-slate-800/90 bg-slate-900/95 backdrop-blur px-4 py-3 flex flex-wrap items-center justify-between gap-3">
     <div>
-      <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">Sport Community Rally</h1>
-      <p class="text-xs text-emerald-400">Standar Lapangan BWF ($6{,}10\text{ m} \times 13{,}40\text{ m}$) • Analisis &amp; Konversi Video 3D</p>
+      <h1 class="text-base font-bold tracking-tight text-white">VSKOR 3D Rally Studio</h1>
+      <p class="text-xs text-emerald-400">Konversi Video Pertandingan 3D + HUD Rally Analysis &amp; VAR Check</p>
     </div>
 
     <div class="flex flex-wrap items-center gap-2 text-xs">
-      <a href="konversi-3d.html" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold transition shadow">
-        Buka Menu Konversi Video 3D &rarr;
+      <a href="index.html" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold transition">
+        &larr; Kembali ke Menu Utama
       </a>
     </div>
   </header>
 
-  <!-- Konten Beranda -->
-  <main class="flex-1 max-w-4xl w-full mx-auto p-4 sm:p-6 space-y-6">
-    <section class="rounded-2xl border border-slate-800 bg-slate-900/80 p-5 sm:p-6 space-y-4">
-      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-950/80 border border-emerald-500/40 text-[11px] font-semibold text-emerald-300">
-        Siap Deploy ke Firebase Hosting
+  <!-- Konten Utama -->
+  <main class="flex-1 max-w-4xl w-full mx-auto p-4 sm:p-6 space-y-5">
+    <!-- 1. Add Video -->
+    <section class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="space-y-1.5">
+        <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-emerald-300">1. Add Video</h2>
+        <div id="loadedVideoIndicator" class="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-slate-800/90 border border-slate-700/80 text-[11px] font-mono text-slate-300">
+          <span id="loadedVideoDot" class="inline-block w-2 h-2 rounded-full bg-slate-500"></span>
+          <span id="loadedVideoLabel">Belum ada video dimuat</span>
+        </div>
+        <p class="text-xs text-slate-400">Pilih 1 file video untuk diputar, dikonversi menjadi 3D + HUD, lalu diunduh.</p>
       </div>
-      <h2 class="text-xl sm:text-2xl font-extrabold text-white">
-        Analisis Reli Bulu Tangkis &amp; Konversi Video 3D + HUD
-      </h2>
-      <p class="text-sm text-slate-300 leading-relaxed">
-        Aplikasi ini memisahkan <strong class="text-white">Menu Utama</strong> dengan <strong class="text-emerald-300">Menu Konversi Video 3D</strong> agar proses unggah video, pelacakan pemain &amp; kok, overlay HUD bergaya <span class="font-mono text-lime-300">VSKOR Rally Analysis</span>, serta ekspor video berjalan lebih ringan dan fokus.
+
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <!-- Input file diletakkan di luar wadah overflow-hidden agar pemilih file HP tidak terblokir -->
+        <input
+          id="convVideoInput"
+          type="file"
+          accept="video/*"
+          class="sr-only"
+        />
+        <label
+          for="convVideoInput"
+          role="button"
+          tabindex="0"
+          class="inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 active:bg-cyan-400 text-white text-xs font-bold shadow-md cursor-pointer select-none transition"
+        >
+          Add Video
+        </label>
+        <button id="btnClearSingleVideo" type="button" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold transition">
+          Bersihkan
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. Viewport Pratinjau + Kontrol Putar/Jeda + Konversi 3D + Download -->
+    <section class="rounded-2xl border border-slate-800 bg-slate-900/85 p-4 sm:p-5 space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <p id="singleVideoTitle" class="text-xs sm:text-sm font-bold text-slate-100 truncate">Video (Belum Dimuat)</p>
+        <span id="singleVideoStatusBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-slate-800 text-cyan-300 border border-slate-700 shrink-0">
+          Menunggu Video
+        </span>
+      </div>
+
+      <div id="videoViewportFrame" style="aspect-ratio: 9 / 16; max-width: 460px; max-height: 75vh;" class="w-full mx-auto rounded-xl bg-slate-950 border border-slate-800 overflow-hidden flex items-center justify-center transition-all duration-150">
+        <canvas id="singlePreviewCanvas" width="540" height="960" class="w-full h-full block"></canvas>
+      </div>
+
+      <p id="singleVideoStatusText" class="text-[11px] font-mono text-slate-400">
+        Status: Silakan klik Add Video untuk memuat 1 video.
       </p>
 
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-        <div class="rounded-xl border border-slate-800 bg-slate-950/80 p-4 space-y-1">
-          <p class="text-xs font-bold text-cyan-300">1. Add Video</p>
-          <p class="text-xs text-slate-400">Unggah 1 file video pertandingan (MP4, MOV, WebM) dengan rasio layar menyesuaikan otomatis.</p>
-        </div>
-        <div class="rounded-xl border border-slate-800 bg-slate-950/80 p-4 space-y-1">
-          <p class="text-xs font-bold text-emerald-300">2. Pelacakan &amp; HUD 3D</p>
-          <p class="text-xs text-slate-400">Menampilkan cincin 3D di bawah kaki pemain, jejak kok, skor TOP/BOTTOM, kecepatan, dan rally path.</p>
-        </div>
-        <div class="rounded-xl border border-slate-800 bg-slate-950/80 p-4 space-y-1">
-          <p class="text-xs font-bold text-amber-300">3. Ekspor &amp; Unduh</p>
-          <p class="text-xs text-slate-400">Konversi video dengan overlay 3D + HUD lalu unduh hasilnya langsung ke perangkat kamu.</p>
+      <div class="w-full">
+        <div class="h-2 w-full rounded-full bg-slate-800 overflow-hidden border border-slate-700/80">
+          <div id="singleProgressBar" class="h-full w-0 bg-gradient-to-r from-emerald-500 via-cyan-400 to-amber-300 transition-all duration-150"></div>
         </div>
       </div>
 
-      <div class="pt-2">
-        <a href="konversi-3d.html" class="inline-flex items-center justify-center px-5 py-3 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs sm:text-sm font-bold transition">
-          Mulai Konversi Video 3D
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <button id="btnSinglePlayPause" type="button" disabled class="px-3.5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition opacity-50">
+          Putar / Jeda
+        </button>
+        <button id="btnConvertSingle3d" type="button" disabled class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition opacity-50">
+          Konversi 3D + HUD
+        </button>
+        <a id="btnDownloadSingle3d" class="text-center px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-400 text-xs font-bold pointer-events-none opacity-50 transition">
+          Download Video 3D
         </a>
       </div>
     </section>
   </main>
+
+  <!-- Toast Notifikasi -->
+  <div id="toastBox" class="fixed bottom-4 right-4 z-50 hidden max-w-xs px-3.5 py-2.5 rounded-xl bg-slate-900/95 border border-cyan-500/50 text-xs text-slate-100 shadow-lg"></div>
+
+  <script>
+    (() => {
+      const BWF_LENGTH_M = 13.4;
+      const PLAYER_LABELS = ['MBS', 'MBS', 'Iky', 'Dana'];
+
+      const toastBox = document.getElementById('toastBox');
+      const convVideoInput = document.getElementById('convVideoInput');
+      const btnClearSingleVideo = document.getElementById('btnClearSingleVideo');
+      const loadedVideoIndicator = document.getElementById('loadedVideoIndicator');
+      const loadedVideoDot = document.getElementById('loadedVideoDot');
+      const loadedVideoLabel = document.getElementById('loadedVideoLabel');
+
+      const videoViewportFrame = document.getElementById('videoViewportFrame');
+      const singleVideoTitle = document.getElementById('singleVideoTitle');
+      const singleVideoStatusBadge = document.getElementById('singleVideoStatusBadge');
+      const singlePreviewCanvas = document.getElementById('singlePreviewCanvas');
+      const singleVideoStatusText = document.getElementById('singleVideoStatusText');
+      const singleProgressBar = document.getElementById('singleProgressBar');
+      const btnSinglePlayPause = document.getElementById('btnSinglePlayPause');
+      const btnConvertSingle3d = document.getElementById('btnConvertSingle3d');
+      const btnDownloadSingle3d = document.getElementById('btnDownloadSingle3d');
+
+      const anchors = {
+        BL1: { x: 0.25, y: 0.35 },
+        BL2: { x: 0.75, y: 0.35 },
+        FL1: { x: 0.06, y: 0.75 },
+        FL2: { x: 0.94, y: 0.75 }
+      };
+
+      const motionCanvas = document.createElement('canvas');
+      motionCanvas.width = 240;
+      motionCanvas.height = 180;
+      const motionCtx = motionCanvas.getContext('2d', { willReadFrequently: true });
+
+      const singleSlot = {
+        fileName: '',
+        sourceUrl: null,
+        exportUrl: null,
+        exportSizeMb: '0.00',
+        isExporting: false,
+        videoEl: document.createElement('video'),
+        canvasEl: singlePreviewCanvas,
+        ctx: singlePreviewCanvas ? singlePreviewCanvas.getContext('2d') : null,
+        telemetry: {
+          prevFrame: null,
+          prevPos: null,
+          activePos: null,
+          lockedPos: null,
+          shuttleTrail: [],
+          rallyNodes: [],
+          personBlobs: [],
+          aiFeet: [],
+          lastAiInferMs: 0,
+          lastVideoTime: -1,
+          lastPoseTsMs: 0,
+          aiModeActive: false,
+          speedKmh: 0,
+          topSpeedKmh: 0,
+          shots: 0,
+          topShots: 0,
+          bottomShots: 0,
+          smashes: 0,
+          rallyIndex: 1,
+          rallyStartMs: 0,
+          rallyElapsedSec: 0,
+          tempoSec: 0,
+          shotType: 'SERVE',
+          lastHitter: 'Dana',
+          lastHitTeam: 'BOTTOM',
+          lastHitMs: 0,
+          prevVx: 0,
+          prevVy: 0,
+          viewStage: 'LIVE',
+          varCheckUntilMs: 0
+        }
+      };
+
+      singleSlot.videoEl.setAttribute('playsinline', '');
+      singleSlot.videoEl.setAttribute('webkit-playsinline', '');
+      singleSlot.videoEl.playsInline = true;
+      singleSlot.videoEl.muted = true;
+      singleSlot.videoEl.preload = 'auto';
+
+      let toastTimer = null;
+      let poseLandmarker = null;
+      let poseInitPromise = null;
+      let lastFrameMs = performance.now();
+      let activeRecorder = null;
+
+      function showToast(msg, type = 'info') {
+        if (!toastBox) return;
+        toastBox.textContent = msg;
+        toastBox.className =
+          type === 'warn'
+            ? 'fixed bottom-4 right-4 z-50 max-w-xs px-3.5 py-2.5 rounded-xl bg-amber-950/95 border border-amber-500/60 text-xs text-amber-100 shadow-lg'
+            : 'fixed bottom-4 right-4 z-50 max-w-xs px-3.5 py-2.5 rounded-xl bg-slate-900/95 border border-cyan-500/50 text-xs text-slate-100 shadow-lg';
+        toastBox.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toastBox.classList.add('hidden');
+        }, 3200);
+      }
+
+      function lerp(a, b, t) {
+        return a + (b - a) * t;
+      }
+
+      function courtToNormScreen(u, v) {
+        const topX = lerp(anchors.BL1.x, anchors.BL2.x, u);
+        const topY = lerp(anchors.BL1.y, anchors.BL2.y, u);
+        const botX = lerp(anchors.FL1.x, anchors.FL2.x, u);
+        const botY = lerp(anchors.FL1.y, anchors.FL2.y, u);
+        return {
+          x: lerp(topX, botX, v),
+          y: lerp(topY, botY, v)
+        };
+      }
+
+      function calibrateShoeContact(rawX, rawY, spanX) {
+        const clampedX = Math.max(0.05, Math.min(0.95, rawX));
+        const clampedY = Math.max(0.22, Math.min(0.92, rawY));
+        const soleOffset = 0.008 + clampedY * 0.012;
+        return {
+          x: clampedX,
+          footX: clampedX,
+          footY: Math.min(0.94, clampedY + soleOffset),
+          footSpanX: Math.max(0.025, Math.min(0.14, spanX || 0.045))
+        };
+      }
+
+      function stabilizePlayerFeet(existingTracks, rawFeet, nowMs, dt) {
+        const safeDt = Math.max(0.016, Math.min(0.1, dt || 0.033));
+        const tracks = (existingTracks || []).map((tr) => ({ ...tr }));
+        const usedRaw = new Set();
+
+        tracks.forEach((tr) => {
+          let bestIdx = -1;
+          let bestDist = 0.2;
+          rawFeet.forEach((rf, idx) => {
+            if (usedRaw.has(idx)) return;
+            const d = Math.hypot(rf.footX - (tr.lockedFootX ?? tr.footX), rf.footY - (tr.lockedFootY ?? tr.footY));
+            if (d < bestDist) {
+              bestDist = d;
+              bestIdx = idx;
+            }
+          });
+
+          if (bestIdx >= 0) {
+            usedRaw.add(bestIdx);
+            const matched = rawFeet[bestIdx];
+            const prevX = tr.lockedFootX ?? tr.footX;
+            const prevY = tr.lockedFootY ?? tr.footY;
+            const nextX = lerp(prevX, matched.footX, 0.34);
+            const nextY = lerp(prevY, matched.footY, 0.34);
+            tr.vxFoot = (nextX - prevX) / safeDt;
+            tr.vyFoot = (nextY - prevY) / safeDt;
+            tr.footX = nextX;
+            tr.footY = nextY;
+            tr.lockedFootX = nextX;
+            tr.lockedFootY = nextY;
+            tr.footSpanX = lerp(tr.footSpanX || 0.045, matched.footSpanX || 0.045, 0.3);
+            tr.lastSeenMs = nowMs;
+          } else {
+            const predX = Math.max(0.06, Math.min(0.94, (tr.lockedFootX ?? tr.footX) + (tr.vxFoot || 0) * safeDt * 0.25));
+            const predY = Math.max(0.24, Math.min(0.92, (tr.lockedFootY ?? tr.footY) + (tr.vyFoot || 0) * safeDt * 0.25));
+            tr.vxFoot = (tr.vxFoot || 0) * 0.7;
+            tr.vyFoot = (tr.vyFoot || 0) * 0.7;
+            tr.footX = predX;
+            tr.footY = predY;
+            tr.lockedFootX = predX;
+            tr.lockedFootY = predY;
+          }
+        });
+
+        rawFeet.forEach((rf, idx) => {
+          if (usedRaw.has(idx) || tracks.length >= 4) return;
+          tracks.push({
+            id: `P${tracks.length + 1}`,
+            x: rf.footX,
+            footX: rf.footX,
+            footY: rf.footY,
+            lockedFootX: rf.footX,
+            lockedFootY: rf.footY,
+            footSpanX: rf.footSpanX || 0.045,
+            vxFoot: 0,
+            vyFoot: 0,
+            lastSeenMs: nowMs
+          });
+        });
+
+        return tracks.filter((tr) => nowMs - (tr.lastSeenMs || nowMs) < 4500).slice(0, 4);
+      }
+
+      async function ensureAiPoseReady() {
+        if (poseLandmarker) return poseLandmarker;
+        if (poseInitPromise) return poseInitPromise;
+
+        poseInitPromise = (async () => {
+          try {
+            const vision = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
+            const fileset = await vision.FilesetResolver.forVisionTasks(
+              'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm'
+            );
+            try {
+              poseLandmarker = await vision.PoseLandmarker.createFromOptions(fileset, {
+                baseOptions: {
+                  modelAssetPath:
+                    'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
+                  delegate: 'GPU'
+                },
+                runningMode: 'VIDEO',
+                numPoses: 4,
+                minPoseDetectionConfidence: 0.35,
+                minPosePresenceConfidence: 0.35,
+                minTrackingConfidence: 0.35
+              });
+            } catch (gpuErr) {
+              poseLandmarker = await vision.PoseLandmarker.createFromOptions(fileset, {
+                baseOptions: {
+                  modelAssetPath:
+                    'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
+                  delegate: 'CPU'
+                },
+                runningMode: 'VIDEO',
+                numPoses: 4,
+                minPoseDetectionConfidence: 0.35,
+                minPosePresenceConfidence: 0.35,
+                minTrackingConfidence: 0.35
+              });
+            }
+            return poseLandmarker;
+          } catch (err) {
+            poseInitPromise = null;
+            return null;
+          }
+        })();
+
+        return poseInitPromise;
+      }
+
+      function extractAiFeetFromVideo(slot, nowMs) {
+        const v = slot.videoEl;
+        const t = slot.telemetry;
+        if (!v || v.readyState < 2 || !v.videoWidth) return;
+
+        if (!poseLandmarker) {
+          ensureAiPoseReady();
+          return;
+        }
+
+        if (nowMs - t.lastAiInferMs < 45) return;
+        if (Math.abs(v.currentTime - t.lastVideoTime) < 0.004 && t.aiFeet.length > 0) return;
+
+        const candidateTs = Math.round(v.currentTime * 1000);
+        const tsMs = Math.max(t.lastPoseTsMs + 16, candidateTs > 0 ? candidateTs : Math.round(nowMs));
+
+        try {
+          const res = poseLandmarker.detectForVideo(v, tsMs);
+          t.lastAiInferMs = nowMs;
+          t.lastVideoTime = v.currentTime;
+          t.lastPoseTsMs = tsMs;
+          t.aiModeActive = true;
+
+          const landmarksList = (res && res.landmarks) || [];
+          const extracted = [];
+
+          landmarksList.slice(0, 4).forEach((lm) => {
+            if (!lm || lm.length < 33) return;
+            const footIndices = [31, 32, 29, 30, 27, 28];
+            const validFeet = footIndices
+              .map((idx) => lm[idx])
+              .filter((pt) => pt && (pt.visibility === undefined || pt.visibility > 0.2));
+
+            let rawX = null;
+            let rawY = null;
+            let spanX = 0.045;
+
+            if (validFeet.length > 0) {
+              rawX = validFeet.reduce((acc, pt) => acc + pt.x, 0) / validFeet.length;
+              rawY = Math.max(...validFeet.map((pt) => pt.y));
+              const xs = validFeet.map((pt) => pt.x);
+              spanX = Math.max(0.03, Math.max(...xs) - Math.min(...xs));
+            } else {
+              const knees = [lm[25], lm[26]].filter((pt) => pt && (pt.visibility === undefined || pt.visibility > 0.2));
+              const hips = [lm[23], lm[24]].filter((pt) => pt && (pt.visibility === undefined || pt.visibility > 0.2));
+              if (knees.length > 0 && hips.length > 0) {
+                const kneeX = knees.reduce((acc, pt) => acc + pt.x, 0) / knees.length;
+                const kneeY = knees.reduce((acc, pt) => acc + pt.y, 0) / knees.length;
+                const hipY = hips.reduce((acc, pt) => acc + pt.y, 0) / hips.length;
+                rawX = kneeX;
+                rawY = kneeY + Math.max(0.04, (kneeY - hipY) * 0.95);
+              }
+            }
+
+            if (rawX !== null && rawY !== null) {
+              extracted.push(calibrateShoeContact(rawX, rawY, spanX));
+            }
+          });
+
+          if (extracted.length > 0) {
+            t.aiFeet = extracted;
+          }
+        } catch (err) {
+          // Abaikan gangguan frame sesaat
+        }
+      }
+
+      function drawShuttlecockIcon3d(ctx, x, y, vx, vy, scale = 1) {
+        const angle = Math.atan2(vy || 0.2, vx || 0.8);
+        ctx.save();
+        ctx.translate(x, y);
+
+        const glow = ctx.createRadialGradient(0, 0, 2 * scale, 0, 0, 20 * scale);
+        glow.addColorStop(0, 'rgba(217, 249, 157, 0.9)');
+        glow.addColorStop(0.55, 'rgba(56, 189, 248, 0.35)');
+        glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, 0, 20 * scale, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.rotate(angle);
+        ctx.fillStyle = 'rgba(248, 250, 252, 0.92)';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.4 * scale;
+        ctx.beginPath();
+        ctx.moveTo(4 * scale, 0);
+        ctx.lineTo(-11 * scale, -7 * scale);
+        ctx.lineTo(-9 * scale, 0);
+        ctx.lineTo(-11 * scale, 7 * scale);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#d9f99d';
+        ctx.beginPath();
+        ctx.arc(5 * scale, 0, 4.2 * scale, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function syncViewportToVideo(vw, vh) {
+        const safeW = vw && vw > 0 ? vw : 540;
+        const safeH = vh && vh > 0 ? vh : 960;
+        const maxSide = 1280;
+        const scale = Math.min(1, maxSide / Math.max(safeW, safeH));
+        const targetW = Math.max(240, Math.round(safeW * scale));
+        const targetH = Math.max(240, Math.round(safeH * scale));
+
+        if (singleSlot.canvasEl) {
+          singleSlot.canvasEl.width = targetW;
+          singleSlot.canvasEl.height = targetH;
+        }
+
+        if (videoViewportFrame) {
+          videoViewportFrame.style.aspectRatio = `${safeW} / ${safeH}`;
+          videoViewportFrame.style.maxWidth = safeH >= safeW ? '460px' : '100%';
+        }
+      }
+
+      function resetSlotTelemetry(slot) {
+        slot.telemetry.prevFrame = null;
+        slot.telemetry.prevPos = null;
+        slot.telemetry.activePos = null;
+        slot.telemetry.lockedPos = null;
+        slot.telemetry.shuttleTrail = [];
+        slot.telemetry.rallyNodes = [];
+        slot.telemetry.personBlobs = [];
+        slot.telemetry.aiFeet = [];
+        slot.telemetry.lastAiInferMs = 0;
+        slot.telemetry.lastVideoTime = -1;
+        slot.telemetry.lastPoseTsMs = 0;
+        slot.telemetry.aiModeActive = false;
+        slot.telemetry.speedKmh = 0;
+        slot.telemetry.topSpeedKmh = 0;
+        slot.telemetry.shots = 0;
+        slot.telemetry.topShots = 0;
+        slot.telemetry.bottomShots = 0;
+        slot.telemetry.smashes = 0;
+        slot.telemetry.rallyIndex = 1;
+        slot.telemetry.rallyStartMs = performance.now();
+        slot.telemetry.rallyElapsedSec = 0;
+        slot.telemetry.tempoSec = 0;
+        slot.telemetry.shotType = 'SERVE';
+        slot.telemetry.lastHitter = 'Dana';
+        slot.telemetry.lastHitTeam = 'BOTTOM';
+        slot.telemetry.lastHitMs = 0;
+        slot.telemetry.prevVx = 0;
+        slot.telemetry.prevVy = 0;
+        slot.telemetry.viewStage = 'LIVE';
+        slot.telemetry.varCheckUntilMs = 0;
+      }
+
+      function syncSingleUi() {
+        const hasVideo = Boolean(singleSlot.sourceUrl);
+        if (btnSinglePlayPause) {
+          btnSinglePlayPause.disabled = !hasVideo;
+          btnSinglePlayPause.classList.toggle('opacity-50', !hasVideo);
+          btnSinglePlayPause.textContent = hasVideo && !singleSlot.videoEl.paused ? 'Jeda Video' : 'Putar / Jeda';
+        }
+        if (btnConvertSingle3d) {
+          btnConvertSingle3d.disabled = !hasVideo || singleSlot.isExporting;
+          btnConvertSingle3d.classList.toggle('opacity-50', !hasVideo || singleSlot.isExporting);
+        }
+        if (btnDownloadSingle3d) {
+          const canDownload = Boolean(singleSlot.exportUrl) && !singleSlot.isExporting;
+          btnDownloadSingle3d.classList.toggle('pointer-events-none', !canDownload);
+          btnDownloadSingle3d.classList.toggle('opacity-50', !canDownload);
+          if (canDownload) {
+            btnDownloadSingle3d.href = singleSlot.exportUrl;
+            btnDownloadSingle3d.download = `VSKOR-3D-${singleSlot.fileName || 'rally.webm'}`;
+            btnDownloadSingle3d.className =
+              'text-center px-3.5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold transition';
+          } else {
+            btnDownloadSingle3d.removeAttribute('href');
+            btnDownloadSingle3d.className =
+              'text-center px-3.5 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-400 text-xs font-bold pointer-events-none opacity-50 transition';
+          }
+        }
+      }
+
+      function updateSlotMotion(slot, dt, nowMs) {
+        const v = slot.videoEl;
+        if (!motionCtx || !v || v.readyState < 2 || !v.videoWidth) return;
+
+        extractAiFeetFromVideo(slot, nowMs);
+
+        if (v.paused || v.ended) {
+          (slot.telemetry.personBlobs || []).forEach((tr) => {
+            tr.lastSeenMs = nowMs;
+            tr.footX = tr.lockedFootX ?? tr.footX;
+            tr.footY = tr.lockedFootY ?? tr.footY;
+            tr.x = tr.footX;
+          });
+          return;
+        }
+
+        const t = slot.telemetry;
+        if (!t.rallyStartMs) t.rallyStartMs = nowMs;
+        t.rallyElapsedSec = Math.max(0, (nowMs - t.rallyStartMs) / 1000);
+        if (t.shots > 0) {
+          t.tempoSec = Number((t.rallyElapsedSec / t.shots).toFixed(1));
+        }
+
+        if (t.varCheckUntilMs && nowMs < t.varCheckUntilMs) {
+          t.viewStage = 'VAR_3D';
+        } else {
+          t.viewStage = 'LIVE';
+        }
+
+        motionCtx.drawImage(v, 0, 0, motionCanvas.width, motionCanvas.height);
+        const img = motionCtx.getImageData(0, 0, motionCanvas.width, motionCanvas.height);
+        const data = img.data;
+        const w = motionCanvas.width;
+        const h = motionCanvas.height;
+
+        if (!t.prevFrame || t.prevFrame.length !== data.length) {
+          t.prevFrame = new Uint8ClampedArray(data);
+          return;
+        }
+
+        const prev = t.prevFrame;
+        const cellCount = w * h;
+        const motionGrid = new Uint8Array(cellCount);
+        const personMask = new Uint8Array(cellCount);
+
+        let blobSumX = 0;
+        let blobSumY = 0;
+        let blobCount = 0;
+
+        for (let y = 8; y < h - 4; y += 1) {
+          for (let x = 6; x < w - 6; x += 1) {
+            const idx = (y * w + x) * 4;
+            const lNow = data[idx] * 0.299 + data[idx + 1] * 0.587 + data[idx + 2] * 0.114;
+            const lPrev = prev[idx] * 0.299 + prev[idx + 1] * 0.587 + prev[idx + 2] * 0.114;
+            if (Math.abs(lNow - lPrev) >= 20) {
+              motionGrid[y * w + x] = 1;
+              blobSumX += x / w;
+              blobSumY += y / h;
+              blobCount += 1;
+            }
+          }
+        }
+
+        const step = 6;
+        const detectedFeet = [];
+        for (let gy = 10; gy < h - step; gy += step) {
+          for (let gx = 8; gx < w - step; gx += step) {
+            let activeCells = 0;
+            for (let oy = 0; oy < step; oy++) {
+              for (let ox = 0; ox < step; ox++) {
+                if (motionGrid[(gy + oy) * w + (gx + ox)]) activeCells += 1;
+              }
+            }
+            if (activeCells >= 7) {
+              const x0 = Math.max(0, gx - 8);
+              const x1 = Math.min(w - 1, gx + step + 8);
+              const y0 = Math.max(0, gy - 8);
+              const y1 = Math.min(h - 1, gy + step + 12);
+              for (let py = y0; py <= y1; py++) {
+                for (let px = x0; px <= x1; px++) {
+                  personMask[py * w + px] = 1;
+                }
+              }
+
+              const cal = calibrateShoeContact((gx + step * 0.5) / w, (y1 - 1) / h, step / w);
+              const existing = detectedFeet.find((pt) => Math.hypot(pt.footX - cal.footX, pt.footY - cal.footY) < 0.1);
+              if (!existing) {
+                detectedFeet.push(cal);
+              } else {
+                existing.footX = lerp(existing.footX, cal.footX, 0.5);
+                existing.footY = Math.max(existing.footY, cal.footY);
+              }
+            }
+          }
+        }
+
+        const rawFeet = [];
+        if (t.aiFeet && t.aiFeet.length > 0) {
+          t.aiFeet.forEach((pt) => rawFeet.push({ x: pt.footX, footX: pt.footX, footY: pt.footY, footSpanX: pt.footSpanX }));
+        }
+        if (detectedFeet.length > 0) {
+          detectedFeet.slice(0, 4).forEach((pt) => {
+            const exists = rawFeet.some((rf) => Math.hypot(rf.footX - pt.footX, rf.footY - pt.footY) < 0.095);
+            if (!exists) rawFeet.push(pt);
+          });
+        }
+        if (rawFeet.length === 0 && t.personBlobs && t.personBlobs.length > 0) {
+          t.personBlobs.forEach((tr) =>
+            rawFeet.push({
+              x: tr.lockedFootX ?? tr.footX,
+              footX: tr.lockedFootX ?? tr.footX,
+              footY: tr.lockedFootY ?? tr.footY,
+              footSpanX: tr.footSpanX
+            })
+          );
+        } else if (rawFeet.length === 0 && blobCount > 18) {
+          rawFeet.push(calibrateShoeContact(blobSumX / blobCount, blobSumY / blobCount + 0.14, 0.045));
+        }
+
+        t.personBlobs = stabilizePlayerFeet(t.personBlobs, rawFeet, nowMs, dt);
+
+        let bestScore = -Infinity;
+        let bestCandidate = null;
+        const refPos = t.lockedPos || t.prevPos;
+
+        for (let y = 10; y < h - 8; y += 2) {
+          for (let x = 8; x < w - 8; x += 2) {
+            const pIdx = y * w + x;
+            if (personMask[pIdx]) continue;
+
+            const idx = pIdx * 4;
+            const r = data[idx];
+            const g = data[idx + 1];
+            const b = data[idx + 2];
+            const lNow = r * 0.299 + g * 0.587 + b * 0.114;
+            const lPrev = prev[idx] * 0.299 + prev[idx + 1] * 0.587 + prev[idx + 2] * 0.114;
+            const diff = lNow - lPrev;
+
+            if (lNow < 155 || diff < 18) continue;
+
+            let localMotion = 0;
+            let maxSpanX = 0;
+            let maxSpanY = 0;
+            for (let dy = -4; dy <= 4; dy += 2) {
+              for (let dx = -4; dx <= 4; dx += 2) {
+                if (motionGrid[(y + dy) * w + (x + dx)]) {
+                  localMotion += 1;
+                  if (Math.abs(dx) > maxSpanX) maxSpanX = Math.abs(dx);
+                  if (Math.abs(dy) > maxSpanY) maxSpanY = Math.abs(dy);
+                }
+              }
+            }
+            if (localMotion > 8 || maxSpanX > 6 || maxSpanY > 6) continue;
+
+            const nx = x / w;
+            const ny = y / h;
+            let score = lNow * 0.5 + diff * 1.4 - localMotion * 14;
+
+            if (refPos) {
+              const distToLock = Math.hypot(nx - refPos.x, ny - refPos.y);
+              if (distToLock > 0.26) continue;
+              score += (0.26 - distToLock) * 260;
+            }
+
+            if (score > bestScore) {
+              bestScore = score;
+              bestCandidate = { x: nx, y: ny };
+            }
+          }
+        }
+
+        prev.set(data);
+
+        if (bestCandidate && bestScore > 45) {
+          t.lockedPos = t.lockedPos
+            ? {
+                x: lerp(t.lockedPos.x, bestCandidate.x, 0.72),
+                y: lerp(t.lockedPos.y, bestCandidate.y, 0.72)
+              }
+            : { x: bestCandidate.x, y: bestCandidate.y };
+          t.activePos = { x: t.lockedPos.x, y: t.lockedPos.y, vx: t.prevVx, vy: t.prevVy };
+          t.shuttleTrail = t.shuttleTrail || [];
+          t.shuttleTrail.push({ x: t.activePos.x, y: t.activePos.y, at: nowMs });
+          t.shuttleTrail = t.shuttleTrail.filter((pt) => nowMs - pt.at <= 340).slice(-16);
+
+          if (t.prevPos) {
+            const vx = t.activePos.x - t.prevPos.x;
+            const vy = t.activePos.y - t.prevPos.y;
+            t.activePos.vx = vx;
+            t.activePos.vy = vy;
+            const dist = Math.hypot(vx, vy);
+            if (dist > 0.01 && dist < 0.28) {
+              const kmh = Math.min(335, Math.round(((dist * BWF_LENGTH_M * 1.35) / Math.max(0.016, dt)) * 3.6));
+              t.speedKmh = Math.round(t.speedKmh * 0.45 + kmh * 0.55);
+              if (t.speedKmh > t.topSpeedKmh) t.topSpeedKmh = t.speedKmh;
+
+              const dot = vx * t.prevVx + vy * t.prevVy;
+              const magA = Math.hypot(vx, vy);
+              const magB = Math.hypot(t.prevVx, t.prevVy);
+              if (magA > 0.014 && magB > 0.014 && dot / (magA * magB) < -0.1 && nowMs - t.lastHitMs > 240) {
+                t.shots += 1;
+                t.lastHitMs = nowMs;
+                const isTopSide = t.activePos.y < 0.5;
+                if (isTopSide) {
+                  t.topShots += 1;
+                  t.lastHitTeam = 'TOP';
+                  t.lastHitter = 'MBS';
+                } else {
+                  t.bottomShots += 1;
+                  t.lastHitTeam = 'BOTTOM';
+                  t.lastHitter = t.activePos.x < 0.5 ? 'Iky' : 'Dana';
+                }
+
+                if (t.shots === 1) {
+                  t.shotType = 'SERVE';
+                } else if (t.speedKmh >= 180) {
+                  t.shotType = 'SMASH';
+                  t.smashes += 1;
+                  t.varCheckUntilMs = nowMs + 1350;
+                } else if (Math.abs(t.activePos.y - 0.5) < 0.08) {
+                  t.shotType = 'NET SHOT';
+                } else if (t.speedKmh >= 120) {
+                  t.shotType = 'CLEAR';
+                } else {
+                  t.shotType = 'DROP SHOT';
+                }
+
+                t.rallyNodes.push({
+                  x: t.activePos.x,
+                  y: t.activePos.y,
+                  team: t.lastHitTeam,
+                  isSmash: t.shotType === 'SMASH'
+                });
+                t.rallyNodes = t.rallyNodes.slice(-14);
+              }
+              t.prevVx = vx;
+              t.prevVy = vy;
+            }
+          }
+          t.prevPos = { x: t.activePos.x, y: t.activePos.y };
+        } else {
+          if (t.lockedPos && (!refPos || Math.hypot(refPos.x - t.lockedPos.x, refPos.y - t.lockedPos.y) > 0.22)) {
+            t.lockedPos = null;
+          }
+          t.activePos = null;
+          t.shuttleTrail = (t.shuttleTrail || []).filter((pt) => nowMs - pt.at <= 170);
+          t.speedKmh = Math.max(0, Math.round(t.speedKmh * 0.84));
+        }
+      }
+
+      function getOrderedPlayers(t) {
+        const sorted = (t.personBlobs || [])
+          .slice(0, 4)
+          .sort((a, b) => (a.lockedFootY ?? a.footY) - (b.lockedFootY ?? b.footY));
+        const topPair = sorted.slice(0, 2).sort((a, b) => (a.lockedFootX ?? a.footX) - (b.lockedFootX ?? b.footX));
+        const botPair = sorted.slice(2, 4).sort((a, b) => (a.lockedFootX ?? a.footX) - (b.lockedFootX ?? b.footX));
+        return [...topPair, ...botPair].map((p, idx) => ({
+          ...p,
+          label: PLAYER_LABELS[idx] || `P${idx + 1}`,
+          isBottom: (p.lockedFootY ?? p.footY) >= 0.5
+        }));
+      }
+
+      function drawVarCheck3dView(ctx, w, h, t, players) {
+        ctx.fillStyle = '#061423';
+        ctx.fillRect(0, 0, w, h);
+
+        const cx = w * 0.5;
+        const topY = h * 0.24;
+        const botY = h * 0.78;
+        const topHalfW = w * 0.22;
+        const botHalfW = w * 0.38;
+
+        ctx.strokeStyle = '#d9f99d';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(cx - topHalfW, topY);
+        ctx.lineTo(cx + topHalfW, topY);
+        ctx.lineTo(cx + botHalfW, botY);
+        ctx.lineTo(cx - botHalfW, botY);
+        ctx.closePath();
+        ctx.stroke();
+
+        const netY = lerp(topY, botY, 0.5);
+        const netHW = lerp(topHalfW, botHalfW, 0.5);
+        ctx.strokeStyle = '#f8fafc';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx - netHW, netY - 18);
+        ctx.lineTo(cx + netHW, netY - 18);
+        ctx.stroke();
+
+        players.forEach((p, idx) => {
+          const u = Math.max(0.15, Math.min(0.85, p.lockedFootX ?? p.footX));
+          const v = idx < 2 ? 0.25 : 0.72;
+          const py = lerp(topY, botY, v);
+          const hw = lerp(topHalfW, botHalfW, v);
+          const px = cx + (u - 0.5) * 2 * hw;
+          const isSmasher = idx === 3;
+          const col = isSmasher ? '#d9f99d' : '#38bdf8';
+
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.ellipse(px, py, 24, 9, 0, 0, Math.PI * 2);
+          ctx.stroke();
+
+          const tag = isSmasher ? `SMASHER • ${p.label}` : `OPPONENT • ${p.label}`;
+          ctx.font = 'bold 10px sans-serif';
+          const tw = ctx.measureText(tag).width + 12;
+          ctx.fillStyle = isSmasher ? '#d9f99d' : 'rgba(15, 23, 42, 0.9)';
+          ctx.fillRect(px - tw / 2, py - 58, tw, 17);
+          ctx.fillStyle = isSmasher ? '#090d16' : '#f8fafc';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(tag, px, py - 49.5);
+        });
+
+        const pad = Math.max(10, Math.round(w * 0.025));
+        ctx.font = '900 18px sans-serif';
+        ctx.fillStyle = '#d9f99d';
+        ctx.textAlign = 'left';
+        ctx.fillText('VSKOR', pad, pad + 14);
+
+        const cardY = h - 102;
+        ctx.fillStyle = 'rgba(9, 18, 32, 0.94)';
+        ctx.fillRect(pad, cardY, w - pad * 2, 72);
+        ctx.font = 'bold 9px sans-serif';
+        ctx.fillStyle = '#d9f99d';
+        ctx.fillText(`SMASH ANALYSIS - ${t.lastHitter.toUpperCase()}`, pad + 10, cardY + 16);
+        ctx.font = '900 22px monospace';
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillText(`${Math.max(131, t.speedKmh)} km/h`, pad + 10, cardY + 46);
+      }
+
+      function draw3dOverlayAndHudMenu(slot) {
+        const ctx = slot.ctx;
+        const canvas = slot.canvasEl;
+        if (!ctx || !canvas) return;
+        const w = canvas.width;
+        const h = canvas.height;
+        const t = slot.telemetry;
+        const players = getOrderedPlayers(t);
+
+        ctx.save();
+
+        if (t.viewStage === 'VAR_3D') {
+          drawVarCheck3dView(ctx, w, h, t, players);
+          ctx.restore();
+          return;
+        }
+
+        const netL = courtToNormScreen(0, 0.5);
+        const netR = courtToNormScreen(1, 0.5);
+        const postH = Math.max(20, h * 0.036);
+        ctx.strokeStyle = 'rgba(217, 249, 157, 0.72)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(netL.x * w, netL.y * h - postH);
+        ctx.lineTo(netR.x * w, netR.y * h - postH);
+        ctx.stroke();
+
+        players.forEach((b) => {
+          const anchorX = b.lockedFootX ?? b.footX;
+          const anchorY = b.lockedFootY ?? b.footY;
+          const fx = anchorX * w;
+          const fy = anchorY * h;
+          const perspFactor = Math.max(0.55, Math.min(1.3, 0.5 + Math.pow(anchorY, 1.15) * 0.85));
+          const spanPx = (b.footSpanX || 0.042) * w * 0.6;
+          const rxOuter = Math.max(16, Math.min(w * 0.13, (w * 0.055 + spanPx) * perspFactor));
+          const ryOuter = Math.max(6, rxOuter * 0.36);
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.ellipse(fx, fy, rxOuter, ryOuter, 0, 0, Math.PI * 2);
+          ctx.strokeStyle = b.isBottom ? '#38bdf8' : 'rgba(226, 232, 240, 0.88)';
+          ctx.lineWidth = Math.max(2.2, h * 0.003);
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.ellipse(fx, fy, rxOuter * 0.65, ryOuter * 0.65, 0, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+
+          const tag = b.label === t.lastHitter && t.shots > 0 ? `${b.label} ${t.shotType}` : b.label;
+          ctx.font = `bold ${Math.max(10, Math.round(h * 0.015))}px sans-serif`;
+          const tw = ctx.measureText(tag).width + 12;
+          const th = Math.max(17, Math.round(h * 0.022));
+          const tagY = fy - Math.max(46, h * 0.085) * perspFactor;
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+          ctx.fillRect(fx - tw / 2, tagY, tw, th);
+          ctx.fillStyle = '#f8fafc';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(tag, fx, tagY + th / 2);
+          ctx.restore();
+        });
+
+        const trail = t.shuttleTrail || [];
+        if (trail.length > 1) {
+          for (let i = 1; i < trail.length; i++) {
+            const p0 = trail[i - 1];
+            const p1 = trail[i];
+            const ratio = i / trail.length;
+            ctx.beginPath();
+            ctx.moveTo(p0.x * w, p0.y * h);
+            ctx.lineTo(p1.x * w, p1.y * h);
+            ctx.strokeStyle = `rgba(217, 249, 157, ${(ratio * 0.85).toFixed(2)})`;
+            ctx.lineWidth = Math.max(2, ratio * w * 0.008);
+            ctx.stroke();
+          }
+        }
+
+        if (t.activePos) {
+          drawShuttlecockIcon3d(
+            ctx,
+            t.activePos.x * w,
+            t.activePos.y * h,
+            t.activePos.vx,
+            t.activePos.vy,
+            Math.max(0.85, w / 540)
+          );
+        }
+
+        const pad = Math.max(10, Math.round(w * 0.024));
+        const topBarH = Math.max(24, Math.round(h * 0.028));
+        ctx.fillStyle = 'rgba(12, 22, 36, 0.94)';
+        ctx.fillRect(0, 0, w, topBarH + 6);
+
+        ctx.font = `900 ${Math.max(12, Math.round(topBarH * 0.64))}px sans-serif`;
+        ctx.fillStyle = '#d9f99d';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('VSKOR', pad, topBarH / 2 + 3);
+
+        const boardY = topBarH + 10;
+        const rowH = Math.max(32, Math.round(h * 0.04));
+        const leftW = Math.round(w * 0.56);
+        const numBoxW = Math.max(30, Math.round(rowH * 0.95));
+
+        ctx.fillStyle = 'rgba(12, 22, 36, 0.92)';
+        ctx.fillRect(pad, boardY, leftW, rowH);
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(pad + leftW - numBoxW, boardY, numBoxW, rowH);
+        ctx.font = `900 ${Math.max(11, Math.round(rowH * 0.42))}px sans-serif`;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText('TOP', pad + 8, boardY + rowH * 0.36);
+        ctx.font = `900 ${Math.max(14, Math.round(rowH * 0.56))}px monospace`;
+        ctx.fillStyle = '#090d16';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${t.topShots}`, pad + leftW - numBoxW / 2, boardY + rowH * 0.54);
+
+        const row2Y = boardY + rowH + 3;
+        ctx.fillStyle = 'rgba(12, 22, 36, 0.92)';
+        ctx.fillRect(pad, row2Y, leftW, rowH);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(pad + leftW - numBoxW, row2Y, numBoxW, rowH);
+        ctx.font = `900 ${Math.max(11, Math.round(rowH * 0.42))}px sans-serif`;
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'left';
+        ctx.fillText('BOTTOM', pad + 8, row2Y + rowH * 0.36);
+        ctx.font = `900 ${Math.max(14, Math.round(rowH * 0.56))}px monospace`;
+        ctx.fillStyle = '#090d16';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${t.bottomShots}`, pad + leftW - numBoxW / 2, row2Y + rowH * 0.54);
+
+        const rightX = pad + leftW + 8;
+        const rightW = w - rightX - pad;
+        const rightH = rowH * 2 + 3;
+        ctx.fillStyle = 'rgba(12, 22, 36, 0.92)';
+        ctx.fillRect(rightX, boardY, rightW, rightH);
+        ctx.font = `bold ${Math.max(8, Math.round(rowH * 0.28))}px sans-serif`;
+        ctx.fillStyle = '#e2e8f0';
+        ctx.textAlign = 'left';
+        ctx.fillText('SHOT NO.', rightX + 8, boardY + 14);
+        ctx.font = `900 ${Math.max(24, Math.round(rightH * 0.62))}px monospace`;
+        ctx.fillStyle = '#d9f99d';
+        ctx.textAlign = 'right';
+        ctx.fillText(`${t.shots}`, rightX + rightW - 10, boardY + rightH * 0.58);
+
+        const footerH = 22;
+        const bottomH = Math.max(106, Math.round(h * 0.155));
+        const bottomY = h - footerH - pad - bottomH;
+        const mapW = Math.round(w * 0.32);
+        const speedW = w - pad * 2 - mapW - 8;
+
+        ctx.fillStyle = 'rgba(9, 18, 32, 0.94)';
+        ctx.fillRect(pad, bottomY, speedW, bottomH);
+        ctx.font = `bold ${Math.max(9, Math.round(bottomH * 0.095))}px sans-serif`;
+        ctx.fillStyle = '#e2e8f0';
+        ctx.textAlign = 'left';
+        ctx.fillText('SMASH SPEED', pad + 10, bottomY + 14);
+        ctx.font = `900 ${Math.max(24, Math.round(bottomH * 0.3))}px monospace`;
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillText(`${t.speedKmh > 0 ? t.speedKmh : '--'}`, pad + 10, bottomY + bottomH * 0.45);
+        ctx.font = `bold ${Math.max(10, Math.round(bottomH * 0.11))}px sans-serif`;
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText('km/h', pad + speedW * 0.52, bottomY + bottomH * 0.46);
+
+        const mapX = pad + speedW + 8;
+        ctx.fillStyle = 'rgba(9, 18, 32, 0.94)';
+        ctx.fillRect(mapX, bottomY, mapW, bottomH);
+        ctx.font = `bold ${Math.max(8, Math.round(bottomH * 0.085))}px sans-serif`;
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillText('RALLY PATH', mapX + 8, bottomY + 13);
+
+        const cLeft = mapX + 12;
+        const cTop = bottomY + 22;
+        const cW = mapW - 24;
+        const cH = bottomH - 30;
+        ctx.fillStyle = '#14532d';
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 1;
+        ctx.fillRect(cLeft, cTop, cW, cH);
+        ctx.strokeRect(cLeft, cTop, cW, cH);
+
+        (t.rallyNodes || []).forEach((nd) => {
+          const nx = cLeft + Math.max(0.08, Math.min(0.92, nd.x)) * cW;
+          const ny = cTop + Math.max(0.08, Math.min(0.92, nd.y)) * cH;
+          ctx.beginPath();
+          ctx.arc(nx, ny, 3.2, 0, Math.PI * 2);
+          ctx.fillStyle = nd.isSmash ? '#ef4444' : nd.team === 'TOP' ? '#facc15' : '#38bdf8';
+          ctx.fill();
+        });
+
+        ctx.fillStyle = 'rgba(9, 18, 32, 0.96)';
+        ctx.fillRect(0, h - footerH, w, footerH);
+        ctx.font = 'bold 9px sans-serif';
+        ctx.fillStyle = '#cbd5e1';
+        ctx.textAlign = 'center';
+        ctx.fillText('Shots reviewed by players - motion & speed estimated - v-skor.com', w / 2, h - footerH / 2);
+
+        ctx.restore();
+      }
+
+      function renderPlaceholderCanvas() {
+        const ctx = singleSlot.ctx;
+        const canvas = singleSlot.canvasEl;
+        if (!ctx || !canvas) return;
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.fillStyle = '#020617';
+        ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(18, 18, w - 36, h - 36);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 14px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('Klik "Add Video" untuk memulai', w / 2, h / 2 - 10);
+        ctx.font = '11px monospace';
+        ctx.fillStyle = '#64748b';
+        ctx.fillText('3D Foot Rings + Shuttle Trail + VSKOR HUD', w / 2, h / 2 + 14);
+      }
+
+      function renderLoop(nowMs) {
+        const dt = Math.min(0.1, Math.max(0.008, (nowMs - lastFrameMs) / 1000));
+        lastFrameMs = nowMs;
+
+        const v = singleSlot.videoEl;
+        if (singleSlot.sourceUrl && v && v.readyState >= 2) {
+          updateSlotMotion(singleSlot, dt, nowMs);
+          if (singleSlot.ctx && singleSlot.canvasEl) {
+            singleSlot.ctx.drawImage(v, 0, 0, singleSlot.canvasEl.width, singleSlot.canvasEl.height);
+            draw3dOverlayAndHudMenu(singleSlot);
+          }
+
+          const t = singleSlot.telemetry;
+          if (singleVideoStatusText && !singleSlot.isExporting) {
+            const aiTag = t.aiModeActive ? 'AI Pose Aktif' : 'Kalibrasi Gerak';
+            singleVideoStatusText.textContent = `Status: ${aiTag} • Pemain: ${t.personBlobs.length}/4 • Pukulan: ${t.shots} • Kecepatan: ${t.speedKmh} km/h`;
+          }
+          if (singleProgressBar && v.duration > 0 && !singleSlot.isExporting) {
+            const pct = Math.min(100, Math.round((v.currentTime / v.duration) * 100));
+            singleProgressBar.style.width = `${pct}%`;
+          }
+        } else {
+          renderPlaceholderCanvas();
+        }
+
+        requestAnimationFrame(renderLoop);
+      }
+
+      function handleSelectedVideo(file) {
+        if (!file) return;
+
+        if (singleSlot.sourceUrl) URL.revokeObjectURL(singleSlot.sourceUrl);
+        if (singleSlot.exportUrl) URL.revokeObjectURL(singleSlot.exportUrl);
+
+        const url = URL.createObjectURL(file);
+        singleSlot.fileName = file.name;
+        singleSlot.sourceUrl = url;
+        singleSlot.exportUrl = null;
+        singleSlot.isExporting = false;
+        resetSlotTelemetry(singleSlot);
+        ensureAiPoseReady();
+
+        const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
+        if (loadedVideoIndicator && loadedVideoDot && loadedVideoLabel) {
+          loadedVideoIndicator.className =
+            'inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-emerald-950/80 border border-emerald-500/50 text-[11px] font-mono text-emerald-200';
+          loadedVideoDot.className = 'inline-block w-2 h-2 rounded-full bg-emerald-400';
+          loadedVideoLabel.textContent = `Video Aktif: ${file.name} (${sizeMb} MB)`;
+        }
+        if (singleVideoTitle) singleVideoTitle.textContent = file.name;
+        if (singleVideoStatusBadge) singleVideoStatusBadge.textContent = 'Memuat Video...';
+        if (singleVideoStatusText) singleVideoStatusText.textContent = `Status: Memuat ${file.name} (${sizeMb} MB)...`;
+
+        const v = singleSlot.videoEl;
+        v.muted = true;
+        v.onloadedmetadata = () => {
+          syncViewportToVideo(v.videoWidth, v.videoHeight);
+          syncSingleUi();
+        };
+        v.onloadeddata = () => {
+          syncViewportToVideo(v.videoWidth, v.videoHeight);
+          if (singleVideoStatusBadge) singleVideoStatusBadge.textContent = 'Siap Diputar';
+          syncSingleUi();
+          v.play().catch(() => {
+            if (singleVideoStatusBadge) singleVideoStatusBadge.textContent = 'Klik Putar';
+          });
+        };
+        v.onplay = () => {
+          if (singleVideoStatusBadge) singleVideoStatusBadge.textContent = 'Memutar + 3D HUD';
+          syncSingleUi();
+        };
+        v.onpause = () => {
+          if (singleVideoStatusBadge && !singleSlot.isExporting) singleVideoStatusBadge.textContent = 'Dijeda';
+          syncSingleUi();
+        };
+        v.onended = () => {
+          if (singleVideoStatusBadge && !singleSlot.isExporting) singleVideoStatusBadge.textContent = 'Selesai';
+          syncSingleUi();
+        };
+        v.onerror = () => {
+          if (singleVideoStatusBadge) singleVideoStatusBadge.textContent = 'Format Tidak Didukung';
+          showToast('Video gagal diputar di browser ini, coba format MP4', 'warn');
+        };
+        v.src = url;
+        v.load();
+        syncSingleUi();
+        showToast(`Video dimuat: ${file.name}`);
+      }
+
+      if (convVideoInput) {
+        convVideoInput.addEventListener('change', (evt) => {
+          const file = evt.target.files && evt.target.files[0];
+          if (file) {
+            handleSelectedVideo(file);
+          }
+          evt.target.value = '';
+        });
+      }
+
+      if (btnClearSingleVideo) {
+        btnClearSingleVideo.addEventListener('click', () => {
+          if (activeRecorder && activeRecorder.state === 'recording') {
+            try {
+              activeRecorder.stop();
+            } catch (e) {}
+          }
+          singleSlot.videoEl.pause();
+          singleSlot.videoEl.removeAttribute('src');
+          singleSlot.videoEl.load();
+          if (singleSlot.sourceUrl) URL.revokeObjectURL(singleSlot.sourceUrl);
+          if (singleSlot.exportUrl) URL.revokeObjectURL(singleSlot.exportUrl);
+          singleSlot.sourceUrl = null;
+          singleSlot.exportUrl = null;
+          singleSlot.fileName = '';
+          singleSlot.isExporting = false;
+          resetSlotTelemetry(singleSlot);
+          syncViewportToVideo(540, 960);
+
+          if (loadedVideoIndicator && loadedVideoDot && loadedVideoLabel) {
+            loadedVideoIndicator.className =
+              'inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-slate-800/90 border border-slate-700/80 text-[11px] font-mono text-slate-300';
+            loadedVideoDot.className = 'inline-block w-2 h-2 rounded-full bg-slate-500';
+            loadedVideoLabel.textContent = 'Belum ada video dimuat';
+          }
+          if (singleVideoTitle) singleVideoTitle.textContent = 'Video (Belum Dimuat)';
+          if (singleVideoStatusBadge) singleVideoStatusBadge.textContent = 'Menunggu Video';
+          if (singleVideoStatusText) singleVideoStatusText.textContent = 'Status: Silakan klik Add Video untuk memuat 1 video.';
+          if (singleProgressBar) singleProgressBar.style.width = '0%';
+          syncSingleUi();
+          showToast('Video dibersihkan');
+        });
+      }
+
+      if (btnSinglePlayPause) {
+        btnSinglePlayPause.addEventListener('click', () => {
+          const v = singleSlot.videoEl;
+          if (!singleSlot.sourceUrl || !v) return;
+          if (v.paused || v.ended) {
+            if (v.ended) v.currentTime = 0;
+            v.play().catch(() => {});
+          } else {
+            v.pause();
+          }
+          syncSingleUi();
+        });
+      }
+
+      if (btnConvertSingle3d) {
+        btnConvertSingle3d.addEventListener('click', () => {
+          const v = singleSlot.videoEl;
+          const canvas = singleSlot.canvasEl;
+          if (!singleSlot.sourceUrl || !v || !canvas) return;
+          if (typeof MediaRecorder === 'undefined' || !canvas.captureStream) {
+            showToast('Browser tidak mendukung perekaman kanvas otomatis', 'warn');
+            return;
+          }
+
+          singleSlot.isExporting = true;
+          if (singleSlot.exportUrl) URL.revokeObjectURL(singleSlot.exportUrl);
+          singleSlot.exportUrl = null;
+          resetSlotTelemetry(singleSlot);
+          syncSingleUi();
+
+          if (singleVideoStatusBadge) singleVideoStatusBadge.textContent = 'Mengonversi 3D...';
+          if (singleVideoStatusText) singleVideoStatusText.textContent = 'Status: Merekam hasil konversi 3D + HUD...';
+
+          const stream = canvas.captureStream(30);
+          const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+            ? 'video/webm;codecs=vp9'
+            : 'video/webm';
+          const chunks = [];
+          const recorder = new MediaRecorder(stream, { mimeType });
+          activeRecorder = recorder;
+
+          recorder.ondataavailable = (e) => {
+            if (e.data && e.data.size > 0) chunks.push(e.data);
+          };
+
+          recorder.onstop = () => {
+            const blob = new Blob(chunks, { type: mimeType });
+            singleSlot.exportUrl = URL.createObjectURL(blob);
+            singleSlot.exportSizeMb = (blob.size / (1024 * 1024)).toFixed(2);
+            singleSlot.isExporting = false;
+            if (singleProgressBar) singleProgressBar.style.width = '100%';
+            if (singleVideoStatusBadge) singleVideoStatusBadge.textContent = 'Konversi Selesai';
+            if (singleVideoStatusText) {
+              singleVideoStatusText.textContent = `Status: Video 3D + HUD siap diunduh (${singleSlot.exportSizeMb} MB).`;
+            }
+            syncSingleUi();
+            showToast('Konversi 3D + HUD selesai!');
+          };
+
+          v.pause();
+          v.currentTime = 0;
+
+          const progressTimer = setInterval(() => {
+            if (!singleSlot.isExporting) {
+              clearInterval(progressTimer);
+              return;
+            }
+            if (v.duration > 0 && singleProgressBar) {
+              const pct = Math.min(99, Math.round((v.currentTime / v.duration) * 100));
+              singleProgressBar.style.width = `${pct}%`;
+            }
+            if (v.ended) {
+              clearInterval(progressTimer);
+              if (recorder.state === 'recording') recorder.stop();
+            }
+          }, 150);
+
+          recorder.start(250);
+          v.play().catch(() => {
+            clearInterval(progressTimer);
+            singleSlot.isExporting = false;
+            syncSingleUi();
+            showToast('Gagal memutar video untuk konversi', 'warn');
+          });
+        });
+      }
+
+      syncViewportToVideo(540, 960);
+      syncSingleUi();
+      requestAnimationFrame(renderLoop);
+    })();
+  </script>
 </body>
 </html>
